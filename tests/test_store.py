@@ -5,11 +5,11 @@ from __future__ import annotations
 from collections import defaultdict
 
 import pytest
-from tests.conftest import iso
 
 from temporal_rag.models import FactAssertion
 from temporal_rag.store.intervals import overlaps
 from temporal_rag.store.sqlite_store import SqliteTemporalStore
+from tests.helpers import iso
 
 
 def _assert(store: SqliteTemporalStore, **kwargs) -> None:

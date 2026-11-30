@@ -107,9 +107,8 @@ def test_episodes_respect_knowledge_cutoff_and_rank(seeded: KnowledgeService) ->
 
 
 def test_replay_twice_does_not_duplicate(seeded: KnowledgeService) -> None:
-    from tests.conftest import SEED
-
     from temporal_rag.seed import load_seed
+    from tests.helpers import SEED
 
     before = seeded.store.counts()
     assert load_seed(seeded, SEED) == 0

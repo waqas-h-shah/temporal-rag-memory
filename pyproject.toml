@@ -36,6 +36,7 @@ temporal_rag = ["py.typed", "api/demo.html"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 addopts = "-q"
 
 [tool.ruff]
@@ -50,4 +51,4 @@ select = ["E", "F", "I", "UP", "B"]
 "src/temporal_rag/api/app.py" = ["B008"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["temporal_rag"]
+known-first-party = ["temporal_rag", "tests"]
