@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Temporal RAG — Northwind timeline</title>
+  <style>
+    :root {
+      --paper: #f3efe6;
+      --ink: #1d1a16;
+      --muted: #5e574e;
+      --line: #d9d0c3;
+      --oxide: #8d3b2d;
+      --oxide-soft: #f3e2db;
+      --pine: #1f4d40;
+      --pine-soft: #e3efe9;
+      --card: #fffdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font: 15px/1.5 "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
+    }
+    header {
+      padding: 28px 32px 18px;
+      border-bottom: 1px solid var(--line);
+    }
+    header h1 { margin: 0; font-size: 28px; font-weight: 600; letter-spacing: -0.03em; }
+    header p { margin: 8px 0 0; max-width: 68ch; color: var(--muted); }
+    main { display: grid; grid-template-columns: 280px 1fr; gap: 0; min-height: calc(100vh - 120px); }
+    aside, section { padding: 22px 24px 40px; }
+    aside { border-right: 1px solid var(--line); }
+    h2 { margin: 0 0 12px; font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+    label { display: block; margin: 14px 0 4px; color: var(--muted); font-size: 13px; }
+    input[type="range"] { width: 100%; accent-color: var(--oxide); }
+    .readout { font-variant-numeric: tabular-nums; font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 13px; }
+    select, textarea, button {
+      width: 100%;
+      font: inherit;
+      color: inherit;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 8px 10px;
+    }
+    textarea { min-height: 72px; resize: vertical; }
+    button {
+      margin-top: 8px;
+      background: var(--ink);
+      color: var(--paper);
+      cursor: pointer;
+    }
+    button:hover { background: var(--oxide); }
+    .axis { margin-bottom: 8px; }
+    .card, .fact, .entry {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin: 0 0 10px;
+    }
+    .fact strong, .entry strong { font-weight: 600; }
+    .meta { color: var(--muted); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; }
+    .superseded { opacity: 0.62; background: repeating-linear-gradient(-45deg, var(--card), var(--card) 8px, #f7f1e8 8px, #f7f1e8 9px); }
+    .note { margin-top: 6px; color: var(--oxide); }
+    .answer { background: var(--pine-soft); border-color: #c5ddd4; }
+    .empty { color: var(--muted); }
+    .pill {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--oxide-soft);
+      color: var(--oxide);
+      font-family: ui-monospace, Menlo, Consolas, monospace;
+      font-size: 11px;
+      margin-right: 6px;
+    }
+    .believed { background: var(--pine-soft); color: var(--pine); }
+    @media (max-width: 860px) {
+      main { grid-template-columns: 1fr; }
+      aside { border-right: 0; border-bottom: 1px solid var(--line); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Northwind temporal record</h1>
+    <p>
+      Two clocks, kept apart. <em>Valid time</em> (<code>as_of</code>) is when a fact held in the world.
+      <em>Knowledge time</em> (<code>known_at</code>) is when this system recorded it. Move either axis:
+      a later correction can change what we believe about an earlier date
+      without erasing the old belief.
+    </p>
+  </header>
+  <main>
+    <aside>
+      <div class="axis">
+        <label for="asOf">Valid time — what was true</label>
+        <input id="asOf" type="range" min="0" max="1000" value="780" />
+        <div class="readout" id="asOfReadout"></div>
+      </div>
+      <div class="axis">
+        <label for="knownAt">Knowledge time — what we had recorded</label>
+        <input id="knownAt" type="range" min="0" max="1000" value="1000" />
+        <div class="readout" id="knownAtReadout"></div>
+      </div>
+      <label for="entity">Entity timeline</label>
+      <select id="entity"></select>
+      <label for="question">Ask the record</label>
+      <textarea id="question">Who is the CEO of Northwind Analytics?</textarea>
+      <button id="ask" type="button">Query</button>
+    </aside>
+    <section>
+      <h2>Beliefs at this valid time</h2>
+      <div id="facts"></div>
+      <h2>Answer</h2>
+      <div id="answer" class="card answer empty">Ask a question to ground it in the graph.</div>
+      <h2>Audit timeline</h2>
+      <div id="timeline"></div>
+    </section>
+  </main>
+  <script>
+    const START = Date.UTC(2024, 0, 1);
+    const END = Date.UTC(2026, 11, 31);
+    const asOf = document.getElementById("asOf");
+    const knownAt = document.getElementById("knownAt");
+    const entity = document.getElementById("entity");
+    const question = document.getElementById("question");
+
+    function isoFromSlider(value) {
+      const t = START + (END - START) * (Number(value) / 1000);
+      return new Date(t).toISOString();
+    }
+    function label(iso) {
+      return iso.slice(0, 10);
+    }
+    function readouts() {
+      document.getElementById("asOfReadout").textContent = label(isoFromSlider(asOf.value));
+      document.getElementById("knownAtReadout").textContent = label(isoFromSlider(knownAt.value));
+    }
+    function clear(node) {
+      while (node.firstChild) node.removeChild(node.firstChild);
+    }
+    function el(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text != null) node.textContent = text;
+      return node;
+    }
+
+    async function loadEntities() {
+      const response = await fetch("/entities");
+      const rows = await response.json();
+      clear(entity);
+      rows
+        .filter((row) => row.entity_type !== "literal")
+        .forEach((row) => {
+          const option = document.createElement("option");
+          option.value = row.name;
+          option.textContent = row.name + " · " + row.entity_type;
+          if (row.name === "Northwind Analytics") option.selected = true;
+          entity.appendChild(option);
+        });
+    }
+
+    async function refreshSnapshot(token) {
+      readouts();
+      const params = new URLSearchParams({
+        as_of: isoFromSlider(asOf.value),
+        known_at: isoFromSlider(knownAt.value),
+      });
+      const response = await fetch("/graph/snapshot?" + params.toString());
+      if (token !== generation) return;
+      const snapshot = await response.json();
+      const host = document.getElementById("facts");
+      clear(host);
+      if (!snapshot.edges.length) {
+        host.appendChild(el("p", "empty", "No facts hold at this valid time under that knowledge cutoff."));
+        return;
+      }
+      snapshot.edges
+        .slice()
+        .sort((a, b) => a.predicate.localeCompare(b.predicate) || a.source.localeCompare(b.source))
+        .forEach((edge) => {
+          const card = el("article", "fact");
+          const title = el("div");
+          const pill = el("span", "pill believed", edge.predicate);
+          title.appendChild(pill);
+          const objectLabel = edge.predicate === "has_price" ? "$" + edge.object : edge.object;
+          title.appendChild(document.createTextNode(edge.source + " → " + objectLabel));
+          card.appendChild(title);
+          const end = edge.valid_to ? edge.valid_to.slice(0, 10) : "present";
+          card.appendChild(el("div", "meta", edge.valid_from.slice(0, 10) + " → " + end + " · source " + edge.source_doc_id));
+          host.appendChild(card);
+        });
+    }
+
+    async function refreshTimeline(token) {
+      if (!entity.value) return;
+      const params = new URLSearchParams({ known_at: isoFromSlider(knownAt.value) });
+      const response = await fetch("/entities/" + encodeURIComponent(entity.value) + "/timeline?" + params.toString());
+      if (token !== generation) return;
+      const host = document.getElementById("timeline");
+      clear(host);
+      if (!response.ok) {
+        host.appendChild(el("p", "empty", "No timeline for this entity."));
+        return;
+      }
+      const view = await response.json();
+      const summary = el("article", "card");
+      summary.appendChild(el("div", null, view.summary));
+      host.appendChild(summary);
+      view.entries.forEach((entry) => {
+        const card = el("article", entry.believed ? "entry" : "entry superseded");
+        const title = el("div");
+        title.appendChild(el("span", entry.believed ? "pill believed" : "pill", entry.believed ? "believed" : "superseded"));
+        title.appendChild(document.createTextNode(entry.subject + " " + entry.predicate + " " + entry.object));
+        card.appendChild(title);
+        const end = entry.valid_to ? entry.valid_to.slice(0, 10) : "present";
+        const retired = entry.superseded_at ? " · superseded " + entry.superseded_at.slice(0, 10) : "";
+        card.appendChild(el("div", "meta", entry.valid_from.slice(0, 10) + " → " + end + " · ingested " + entry.ingested_at.slice(0, 10) + retired + " · " + entry.source_doc_id));
+        if (entry.note) card.appendChild(el("div", "note", entry.note));
+        host.appendChild(card);
+      });
+    }
+
+    let generation = 0;
+
+    async function ask(token) {
+      const host = document.getElementById("answer");
+      host.classList.remove("empty");
+      host.textContent = "Retrieving…";
+      const response = await fetch("/query", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          question: question.value,
+          as_of: isoFromSlider(asOf.value),
+          known_at: isoFromSlider(knownAt.value),
+          limit: 6,
+        }),
+      });
+      if (token !== generation) return;
+      const payload = await response.json();
+      clear(host);
+      payload.answer.split("\n").forEach((line) => {
+        host.appendChild(el("div", null, line));
+      });
+    }
+
+    let refreshTimer = null;
+    function scheduleRefresh() {
+      clearTimeout(refreshTimer);
+      refreshTimer = setTimeout(refresh, 160);
+    }
+
+    async function refresh() {
+      const token = ++generation;
+      await refreshSnapshot(token);
+      if (token !== generation) return;
+      await refreshTimeline(token);
+      if (token !== generation) return;
+      if (question.value.trim()) await ask(token);
+    }
+
+    asOf.addEventListener("input", scheduleRefresh);
+    knownAt.addEventListener("input", scheduleRefresh);
+    entity.addEventListener("change", () => {
+      clearTimeout(refreshTimer);
+      refresh();
+    });
+    document.getElementById("ask").addEventListener("click", () => {
+      clearTimeout(refreshTimer);
+      refresh();
+    });
+
+    loadEntities().then(refresh);
+  </script>
+</body>
+</html>
