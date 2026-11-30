@@ -1,0 +1,17 @@
+services:
+  temporal-rag:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      TEMPORAL_RAG_DATABASE_URL: sqlite:////data/temporal_rag.db
+      TEMPORAL_RAG_SEED_ON_STARTUP: "true"
+      TEMPORAL_RAG_SEED_PATH: /app/data/sample_timeline.json
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
+    volumes:
+      - temporal-rag-data:/data
+
+volumes:
+  temporal-rag-data:

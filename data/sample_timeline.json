@@ -1,0 +1,64 @@
+{
+  "episodes": [
+    {
+      "doc_id": "nw-2024-01-15-founding",
+      "observed_at": "2024-01-15T00:00:00Z",
+      "source": "founding_memo",
+      "text": "On January 15, 2024, Maya Chen founded Northwind Analytics. On January 15, 2024, Northwind Analytics is headquartered in Austin. On January 15, 2024, Lumen entered private beta. On January 15, 2024, the price of Lumen is $0."
+    },
+    {
+      "doc_id": "nw-2024-06-01-ceo",
+      "observed_at": "2024-06-01T00:00:00Z",
+      "source": "board_minutes",
+      "text": "Starting June 1, 2024, Maya Chen serves as CEO of Northwind Analytics."
+    },
+    {
+      "doc_id": "nw-2024-09-01-ga",
+      "observed_at": "2024-09-01T00:00:00Z",
+      "source": "product_blog",
+      "text": "On September 1, 2024, Lumen entered general availability. Starting September 1, 2024, the price of Lumen is $49. Starting September 1, 2024, Jordan Hale serves as CTO of Northwind Analytics."
+    },
+    {
+      "doc_id": "nw-2025-01-15-series-a",
+      "observed_at": "2025-01-15T00:00:00Z",
+      "source": "press_release",
+      "text": "On January 15, 2025, Northwind Analytics raised a Series A. On January 15, 2025, Harbor Ventures led the round."
+    },
+    {
+      "doc_id": "nw-2025-03-01-succession",
+      "observed_at": "2025-03-01T00:00:00Z",
+      "source": "board_minutes",
+      "text": "Starting March 1, 2025, Priya Shah serves as CEO of Northwind Analytics. Starting March 1, 2025, Maya Chen serves as Chair of Northwind Analytics."
+    },
+    {
+      "doc_id": "nw-2025-06-01-price",
+      "observed_at": "2025-06-01T00:00:00Z",
+      "source": "pricing_page",
+      "text": "Starting June 1, 2025, the price of Lumen is $79."
+    },
+    {
+      "doc_id": "nw-2025-10-01-retention",
+      "observed_at": "2025-10-01T00:00:00Z",
+      "source": "policy_manual",
+      "text": "Starting October 1, 2025, the data retention policy of Northwind Analytics is 90 days."
+    },
+    {
+      "doc_id": "nw-2026-01-15-seattle",
+      "observed_at": "2026-01-15T00:00:00Z",
+      "source": "ops_memo",
+      "text": "Starting January 15, 2026, Northwind Analytics is headquartered in Seattle. Starting January 15, 2026, the data retention policy of Northwind Analytics is 30 days."
+    },
+    {
+      "doc_id": "nw-2026-03-01-leadership",
+      "observed_at": "2026-03-01T00:00:00Z",
+      "source": "org_announcement",
+      "text": "Starting March 1, 2026, the price of Lumen is $99. Starting March 1, 2026, Alex Okonkwo serves as CTO of Northwind Analytics."
+    },
+    {
+      "doc_id": "nw-2026-04-12-ceo-correction",
+      "observed_at": "2026-04-12T00:00:00Z",
+      "source": "records_correction",
+      "text": "Starting February 15, 2025, Priya Shah serves as CEO of Northwind Analytics."
+    }
+  ]
+}
